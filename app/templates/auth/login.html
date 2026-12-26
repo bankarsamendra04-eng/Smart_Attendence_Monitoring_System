@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Administrator Login — FaceAttendance{% endblock %}
+
+{% block auth_content %}
+<div class="card border-0 shadow-sm">
+    <div class="card-body p-4 p-sm-5">
+        <div class="text-center mb-4">
+            <div class="stat-icon mx-auto mb-3">
+                <i class="bi bi-person-bounding-box"></i>
+            </div>
+            <h4 class="fw-bold mb-1">Administrator Login</h4>
+            <p class="text-muted small mb-0">
+                Face Recognition-Based Student Attendance Monitoring System
+            </p>
+        </div>
+
+        <form method="post" action="{{ url_for('auth.login') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <div class="mb-3">
+                <label for="username" class="form-label fw-medium">Username</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-person text-muted"></i></span>
+                    <input type="text" class="form-control" id="username" name="username" required autofocus autocomplete="username">
+                </div>
+            </div>
+            <div class="mb-4">
+                <label for="password" class="form-label fw-medium">Password</label>
+                <div class="input-group">
+                    <span class="input-group-text bg-white"><i class="bi bi-lock text-muted"></i></span>
+                    <input type="password" class="form-control" id="password" name="password" required autocomplete="current-password">
+                    <button class="btn btn-outline-secondary" type="button" id="togglePassword" aria-label="Show password">
+                        <i class="bi bi-eye"></i>
+                    </button>
+                </div>
+            </div>
+            <button type="submit" class="btn btn-primary w-100 py-2 fw-medium">Sign In</button>
+        </form>
+    </div>
+</div>
+{% endblock %}

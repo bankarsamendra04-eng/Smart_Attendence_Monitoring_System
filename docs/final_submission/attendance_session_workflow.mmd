@@ -1,0 +1,14 @@
+flowchart TD
+    A["Admin Selects Active Class + Assigned Subject"] --> B["Create Session (status = CREATED)\nStore late_threshold_minutes (default 15)"]
+    B --> C["Click Start Session\n(status = ACTIVE, server start_time)"]
+    C --> D{"Marking Source"}
+    D -- "Live Camera (3-of-5 Confirmed)" --> E["Validate: ACTIVE, Same Admin,\nSame Class, Consent, Not Duplicate"]
+    E --> F{"Elapsed > 15 min?"}
+    F -- "No" --> G["Insert AttendanceRecord: PRESENT"]
+    F -- "Yes" --> H["Insert AttendanceRecord: LATE"]
+    D -- "Manual Correction (Reason Required)" --> I["Update/Insert Record + Append AttendanceAuditLog"]
+    G --> J["Click Finalize Attendance"]
+    H --> J
+    I --> J
+    J --> K["Mark Remaining Unmarked Active Students: ABSENT\nSet status = FINALIZED + end_time"]
+    K --> L["Available in Stage 10 Analytics & Excel Exports"]

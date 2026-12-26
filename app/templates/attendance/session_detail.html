@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}Session #{{ session.id }} — FaceAttendance{% endblock %}
+{% block page_title %}Attendance Session #{{ session.id }}{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">
+            {{ session.classroom.class_code }} — {{ session.subject.subject_code }} ({{ session.subject.subject_name }})
+        </h3>
+        <p class="text-muted small mb-0">
+            Date: {{ session.session_date.isoformat() }} |
+            Late Threshold: {{ session.late_threshold_minutes }} min |
+            Status:
+            {% if session.status == 'ACTIVE' %}
+            <span class="badge text-bg-success">ACTIVE</span>
+            {% elif session.status == 'FINALIZED' %}
+            <span class="badge text-bg-secondary">FINALIZED</span>
+            {% else %}
+            <span class="badge text-bg-warning">{{ session.status }}</span>
+            {% endif %}
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {% if session.status == 'CREATED' %}
+        <form action="{{ url_for('attendance.start_session', session_id=session.id) }}" method="post">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button type="submit" class="btn btn-success btn-sm">
+                <i class="bi bi-play-fill me-1"></i>Start Session
+            </button>
+        </form>
+        {% elif session.status == 'ACTIVE' %}
+        <form action="{{ url_for('attendance.finalize_session', session_id=session.id) }}" method="post"
+              data-confirm="Finalize attendance session #{{ session.id }}? All remaining unmarked eligible students will be marked ABSENT and live recognition will stop.">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="live_session_id" value="{{ live_session_id }}">
+            <button type="submit" class="btn btn-danger btn-sm">
+                <i class="bi bi-check2-square me-1"></i>Finalize Attendance
+            </button>
+        </form>
+        {% endif %}
+        <a href="{{ url_for('reports.export_session', session_id=session.id) }}" class="btn btn-outline-success btn-sm">
+            <i class="bi bi-file-earmark-excel me-1"></i>Export Excel
+        </a>
+        <a href="{{ url_for('attendance.index') }}" class="btn btn-outline-secondary btn-sm">Back to Sessions</a>
+    </div>
+</div>
+
+<!-- Real-time Summary Cards -->
+<div class="row g-2 mb-3">
+    <div class="col-6 col-md-2">
+        <div class="card"><div class="card-body py-2">
+            <div class="text-muted small">Eligible</div>
+            <div class="fs-5 fw-bold">{{ summary.total_eligible }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card"><div class="card-body py-2">
+            <div class="text-muted small">Present</div>
+            <div class="fs-5 fw-bold text-success" id="attPresentCount">{{ summary.present }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card"><div class="card-body py-2">
+            <div class="text-muted small">Late</div>
+            <div class="fs-5 fw-bold text-warning" id="attLateCount">{{ summary.late }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card"><div class="card-body py-2">
+            <div class="text-muted small">Absent</div>
+            <div class="fs-5 fw-bold text-danger" id="attAbsentCount">{{ summary.absent }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card"><div class="card-body py-2">
+            <div class="text-muted small">Pending</div>
+            <div class="fs-5 fw-bold text-primary" id="attPendingCount">{{ summary.pending }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-md-2">
+        <div class="card"><div class="card-body py-2">
+            <div class="text-muted small">Attendance %</div>
+            <div class="fs-5 fw-bold" id="attPct">{{ summary.attendance_percentage }}%</div>
+        </div></div>
+    </div>
+</div>
+
+{% if session.status == 'ACTIVE' %}
+<!-- Live Camera Recognition Integration -->
+<div id="cameraErrorAlert" class="alert alert-danger d-none" role="alert"></div>
+<div class="row g-3 mb-4" id="liveWorkspace"
+     data-session-id="{{ live_session_id }}"
+     data-attendance-session-id="{{ session.id }}"
+     data-csrf-token="{{ csrf_token() }}"
+     data-frame-url="{{ url_for('recognition.process_live_frame') }}"
+     data-reset-url="{{ url_for('recognition.reset_live_session') }}"
+     data-interval-ms="{{ frame_interval_ms }}"
+     data-max-dim="{{ max_frame_dim }}">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Live Attendance Camera</span>
+                <span id="cameraStatusBadge" class="badge text-bg-secondary">Camera Stopped</span>
+            </div>
+            <div class="card-body">
+                <div class="position-relative bg-dark rounded overflow-hidden d-flex align-items-center justify-content-center" style="min-height: 260px;">
+                    <video id="liveVideo" class="w-100 d-none" autoplay playsinline muted style="max-height: 360px; object-fit: contain;"></video>
+                    <canvas id="overlayCanvas" class="position-absolute top-0 start-0 w-100 h-100 d-none" style="pointer-events: none;"></canvas>
+                    <div id="cameraStoppedPlaceholder" class="text-center text-light p-4">
+                        <i class="bi bi-camera-video-off fs-2 text-secondary d-block mb-2"></i>
+                        <div class="small">Click <strong>Start Camera</strong> to begin automatic attendance capture.</div>
+                    </div>
+                </div>
+                <div class="d-flex flex-wrap gap-2 mt-3">
+                    <button type="button" id="btnStartCamera" class="btn btn-primary btn-sm"><i class="bi bi-play-fill me-1"></i>Start Camera</button>
+                    <button type="button" id="btnPauseCamera" class="btn btn-outline-warning btn-sm" disabled><i class="bi bi-pause-fill me-1"></i>Pause</button>
+                    <button type="button" id="btnResumeCamera" class="btn btn-outline-success btn-sm d-none"><i class="bi bi-play-circle me-1"></i>Resume</button>
+                    <button type="button" id="btnStopCamera" class="btn btn-outline-danger btn-sm" disabled><i class="bi bi-stop-fill me-1"></i>Stop Camera</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card mb-3">
+            <div class="card-header">Live Recognition &amp; Attendance Feed</div>
+            <div class="card-body">
+                <div class="small d-flex justify-content-between mb-2">
+                    <span>Detected: <strong id="statFaceCount">0</strong> | Confirmed: <strong id="statConfirmed">0</strong> | Pending: <strong id="statPending">0</strong></span>
+                    <span id="statLastStatus" class="text-muted">Idle</span>
+                </div>
+                <span id="statUnknown" class="d-none">0</span>
+                <span id="statAmbiguous" class="d-none">0</span>
+                <div id="confirmedListContainer" class="mb-2">
+                    <p class="text-muted small mb-0">No confirmed identities yet.</p>
+                </div>
+                <div id="attendanceEventFeed" class="mt-2" style="max-height: 150px; overflow-y: auto;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="{{ url_for('static', filename='js/live_recognition.js') }}"></script>
+{% endif %}
+
+<!-- Class Roster & Manual Attendance Correction -->
+<div class="card mb-4">
+    <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span>Class Roster &amp; Attendance ({{ roster_rows|length }})</span>
+        <form method="get" action="{{ url_for('attendance.session_detail', session_id=session.id) }}" class="d-flex gap-2">
+            <input type="text" class="form-control form-control-sm" name="q" value="{{ q }}" placeholder="Search student...">
+            <button type="submit" class="btn btn-sm btn-outline-dark">Search</button>
+        </form>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Enrollment No.</th>
+                    <th>Student Name</th>
+                    <th>Status</th>
+                    <th>Source</th>
+                    <th>Marked At ({{ config.APP_TIMEZONE }})</th>
+                    <th>Manual Correction</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in roster_rows %}
+                {% set s = row.student %}
+                {% set rec = row.record %}
+                <tr>
+                    <td class="fw-semibold">{{ s.roll_number }}</td>
+                    <td>{{ s.full_name }}</td>
+                    <td>
+                        {% if rec %}
+                            {% if rec.status == 'PRESENT' %}
+                            <span class="badge text-bg-success">PRESENT</span>
+                            {% elif rec.status == 'LATE' %}
+                            <span class="badge text-bg-warning">LATE</span>
+                            {% elif rec.status == 'ABSENT' %}
+                            <span class="badge text-bg-danger">ABSENT</span>
+                            {% else %}
+                            <span class="badge text-bg-info">{{ rec.status }}</span>
+                            {% endif %}
+                        {% else %}
+                        <span class="badge text-bg-light border text-muted">PENDING</span>
+                        {% endif %}
+                    </td>
+                    <td class="small text-muted">{{ rec.marked_by if rec else '—' }}</td>
+                    <td class="small text-muted">{{ rec.marked_at|local_dt('%H:%M:%S') if rec and rec.marked_at else '—' }}</td>
+                    <td>
+                        {% if session.status in ('ACTIVE', 'FINALIZED') %}
+                        <form method="post" action="{{ url_for('attendance.manual_correct', session_id=session.id) }}" class="d-flex flex-wrap gap-1 align-items-center">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <input type="hidden" name="student_id" value="{{ s.id }}">
+                            <select name="status" class="form-select form-select-sm" style="width: auto;" aria-label="Status for {{ s.roll_number }}">
+                                <option value="PRESENT" {% if rec and rec.status == 'PRESENT' %}selected{% endif %}>PRESENT</option>
+                                <option value="LATE" {% if rec and rec.status == 'LATE' %}selected{% endif %}>LATE</option>
+                                <option value="ABSENT" {% if rec and rec.status == 'ABSENT' %}selected{% endif %}>ABSENT</option>
+                                <option value="EXCUSED" {% if rec and rec.status == 'EXCUSED' %}selected{% endif %}>EXCUSED</option>
+                            </select>
+                            <input type="text" name="reason" class="form-control form-control-sm" style="width: 160px;" placeholder="Reason *" required>
+                            <button type="submit" class="btn btn-sm btn-outline-primary">Save</button>
+                        </form>
+                        {% else %}
+                        <span class="text-muted small">Start session first</span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="6" class="text-center text-muted py-3">No active students in this class roster.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Audit Trail -->
+<div class="card">
+    <div class="card-header">Manual Correction Audit Trail ({{ audit_logs|length }})</div>
+    {% if audit_logs %}
+    <div class="table-responsive">
+        <table class="table table-sm align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Time ({{ config.APP_TIMEZONE }})</th>
+                    <th>Student</th>
+                    <th>Change</th>
+                    <th>Reason</th>
+                    <th>Admin</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for log in audit_logs %}
+                <tr>
+                    <td class="small text-muted">{{ log.changed_at|local_dt('%Y-%m-%d %H:%M:%S') }}</td>
+                    <td class="small fw-medium">{{ log.student.roll_number }} — {{ log.student.full_name }}</td>
+                    <td class="small">{{ log.previous_status or 'NONE' }} &rarr; <strong>{{ log.new_status }}</strong></td>
+                    <td class="small">{{ log.reason }}</td>
+                    <td class="small text-muted">{{ log.admin.username if log.admin else '—' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="card-body small text-muted">No manual corrections recorded for this session.</div>
+    {% endif %}
+</div>
+{% endblock %}

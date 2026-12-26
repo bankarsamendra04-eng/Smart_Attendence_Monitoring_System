@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Monthly Reports — FaceAttendance{% endblock %}
+{% block page_title %}Monthly &amp; Export Reports{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">Monthly Attendance Report</h3>
+        <p class="text-muted small mb-0">Month-by-month summary for finalized sessions ({{ month_str }})</p>
+    </div>
+    <a href="{{ url_for('reports.export_monthly', month=month_str, class_id=filters.class_id or '', subject_id=filters.subject_id or '') }}"
+       class="btn btn-success btn-sm">
+        <i class="bi bi-file-earmark-excel me-1"></i>Export Monthly Excel
+    </a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="{{ url_for('reports.monthly_report') }}" class="row g-2 align-items-end">
+            <div class="col-md-3">
+                <label for="month" class="form-label small fw-medium mb-1">Month</label>
+                <input type="month" class="form-control form-control-sm" id="month" name="month" value="{{ month_str }}">
+            </div>
+            <div class="col-md-3">
+                <label for="class_id" class="form-label small fw-medium mb-1">Class</label>
+                <select class="form-select form-select-sm" id="class_id" name="class_id">
+                    <option value="">All Classes</option>
+                    {% for c in classes %}
+                    <option value="{{ c.id }}" {% if filters.class_id == c.id %}selected{% endif %}>{{ c.class_code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="subject_id" class="form-label small fw-medium mb-1">Subject</label>
+                <select class="form-select form-select-sm" id="subject_id" name="subject_id">
+                    <option value="">All Subjects</option>
+                    {% for s in subjects %}
+                    <option value="{{ s.id }}" {% if filters.subject_id == s.id %}selected{% endif %}>{{ s.subject_code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark btn-sm w-100">Generate</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    {% if rows %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Month</th>
+                    <th>Class</th>
+                    <th>Subject</th>
+                    <th>Enrollment No.</th>
+                    <th>Student Name</th>
+                    <th>Present</th>
+                    <th>Late</th>
+                    <th>Absent</th>
+                    <th>Attendance %</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td class="small">{{ r.month }}</td>
+                    <td>{{ r.class_code }}</td>
+                    <td>{{ r.subject_code }} — {{ r.subject_name }}</td>
+                    <td class="fw-semibold">{{ r.roll_number }}</td>
+                    <td>{{ r.full_name }}</td>
+                    <td class="text-success fw-medium">{{ r.present }}</td>
+                    <td class="text-warning fw-medium">{{ r.late }}</td>
+                    <td class="text-danger fw-medium">{{ r.absent }}</td>
+                    <td class="fw-bold">{{ r.percentage }}%</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-file-earmark-excel"></i>
+        <div class="fw-semibold text-dark mb-1">No finalized attendance records for {{ month_str }}</div>
+        <p class="small mb-0">Select another month or finalize attendance sessions first.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

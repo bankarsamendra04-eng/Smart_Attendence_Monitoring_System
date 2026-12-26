@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add Student' if mode == 'add' else 'Edit Student' }} — Face Attendance System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-7">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="mb-0">{{ 'Add Student' if mode == 'add' else 'Edit Student' }}</h2>
+            <a href="{{ url_for('students.list_students') }}" class="btn btn-outline-secondary btn-sm">Back to Students</a>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="roll_number" class="form-label">Enrollment / Roll Number *</label>
+                            <input type="text" class="form-control" id="roll_number" name="roll_number"
+                                   value="{{ form_data.get('roll_number', student.roll_number if student else '') }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="full_name" class="form-label">Full Name *</label>
+                            <input type="text" class="form-control" id="full_name" name="full_name"
+                                   value="{{ form_data.get('full_name', student.full_name if student else '') }}" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="class_id" class="form-label">Class *</label>
+                            {% set sel_class = form_data.get('class_id', student.class_id|string if student else '') %}
+                            <select class="form-select" id="class_id" name="class_id" required>
+                                <option value="">Select Class...</option>
+                                {% for c in classes %}
+                                <option value="{{ c.id }}" {% if sel_class == c.id|string %}selected{% endif %}>
+                                    {{ c.class_code }} — {{ c.class_name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label for="enrollment_date" class="form-label">Enrollment Date</label>
+                            <input type="date" class="form-control" id="enrollment_date" name="enrollment_date"
+                                   value="{{ form_data.get('enrollment_date', student.enrollment_date.isoformat() if student and student.enrollment_date else today_iso) }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="email" class="form-label">Email (Optional)</label>
+                            <input type="email" class="form-control" id="email" name="email"
+                                   value="{{ form_data.get('email', student.email or '' if student else '') }}">
+                        </div>
+                        <div class="col-md-6">
+                            <label for="phone" class="form-label">Phone (Optional)</label>
+                            <input type="text" class="form-control" id="phone" name="phone"
+                                   value="{{ form_data.get('phone', student.phone or '' if student else '') }}">
+                        </div>
+                        {% if mode == 'edit' %}
+                        <div class="col-12">
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" id="is_active" name="is_active"
+                                       {% if (form_data.get('is_active') == 'on') or (not form_data and student.is_active) %}checked{% endif %}>
+                                <label class="form-check-label" for="is_active">Active Student</label>
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <div class="mt-4 d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">{{ 'Create Student' if mode == 'add' else 'Save Changes' }}</button>
+                        <a href="{{ url_for('students.list_students') }}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

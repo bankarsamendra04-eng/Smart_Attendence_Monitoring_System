@@ -1,0 +1,16 @@
+flowchart TD
+    A["Receive Image / Live Frame\n(In-Memory BGR uint8)"] --> B["YuNetDetector.detect_faces()\nAspect-Ratio Downscale <= 800px"]
+    B --> C{"Faces\nDetected?"}
+    C -- "No" --> D["Return 0 Faces / No Match"]
+    C -- "Yes" --> E["For Each Detected Face"]
+    E --> F["SFaceRecognizer.extract_embedding()\nalignCrop + 128-D feature + L2 Norm"]
+    F --> G["Load Eligible Students\n(is_active=True AND consent_given=True)"]
+    G --> H["Compute Max Cosine Similarity\nper Student"]
+    H --> I{"Best Score >=\n0.42 Threshold?"}
+    I -- "No" --> J["Outcome: UNKNOWN"]
+    I -- "Yes" --> K{"Margin vs 2nd Best\n>= 0.05?"}
+    K -- "No" --> L["Outcome: AMBIGUOUS"]
+    K -- "Yes" --> M["Outcome: MATCHED\n(Update Track History)"]
+    M --> N{"3 Matching Hits\nin 5 Frames?"}
+    N -- "No" --> O["Status: PENDING"]
+    N -- "Yes" --> P["Status: CONFIRMED\n(Emit newly_confirmed Once)"]

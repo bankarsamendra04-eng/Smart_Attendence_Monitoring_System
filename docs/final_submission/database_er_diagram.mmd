@@ -1,0 +1,110 @@
+erDiagram
+    ADMINS ||--o{ CLASS_SESSIONS : "creates / manages"
+    ADMINS ||--o{ ATTENDANCE_RECORDS : "manually updates"
+    ADMINS ||--o{ ATTENDANCE_AUDIT_LOGS : "records correction"
+    CLASSES ||--o{ STUDENTS : "enrolls"
+    CLASSES ||--o{ CLASS_SUBJECTS : "assigned"
+    SUBJECTS ||--o{ CLASS_SUBJECTS : "linked"
+    CLASSES ||--o{ CLASS_SESSIONS : "hosts"
+    SUBJECTS ||--o{ CLASS_SESSIONS : "taught in"
+    STUDENTS ||--o{ FACE_EMBEDDINGS : "stores 128-D vectors"
+    STUDENTS ||--o| DATASET_ENROLLMENTS : "tracks enrollment"
+    STUDENTS ||--o{ ATTENDANCE_RECORDS : "receives"
+    STUDENTS ||--o{ RECOGNITION_LOGS : "optional match"
+    CLASS_SESSIONS ||--o{ ATTENDANCE_RECORDS : "contains"
+    CLASS_SESSIONS ||--o{ RECOGNITION_LOGS : "logs"
+    ATTENDANCE_RECORDS ||--o{ ATTENDANCE_AUDIT_LOGS : "audited by"
+
+    ADMINS {
+        int id PK
+        string username UK
+        string full_name
+        string email UK
+        string password_hash
+        boolean is_active
+    }
+    CLASSES {
+        int id PK
+        string class_code UK
+        string class_name UK
+        string department
+        string semester
+        boolean is_active
+    }
+    SUBJECTS {
+        int id PK
+        string subject_code UK
+        string subject_name
+        string department
+        boolean is_active
+    }
+    CLASS_SUBJECTS {
+        int id PK
+        int class_id FK
+        int subject_id FK
+    }
+    STUDENTS {
+        int id PK
+        string roll_number UK
+        string full_name
+        string email UK
+        int class_id FK
+        boolean is_active
+        boolean consent_given
+        datetime consent_timestamp
+    }
+    FACE_EMBEDDINGS {
+        int id PK
+        int student_id FK
+        blob embedding_vector
+        int embedding_dim
+        string image_hash
+        float quality_score
+        boolean is_active
+    }
+    DATASET_ENROLLMENTS {
+        int id PK
+        int student_id FK
+        string enrollment_status
+        int accepted_count
+        int rejected_count
+        boolean consent_confirmed
+    }
+    CLASS_SESSIONS {
+        int id PK
+        int class_id FK
+        int subject_id FK
+        int admin_id FK
+        date session_date
+        datetime start_time
+        datetime end_time
+        int late_threshold_minutes
+        string status
+    }
+    ATTENDANCE_RECORDS {
+        int id PK
+        int session_id FK
+        int student_id FK
+        string status
+        string marked_by
+        float confidence_score
+        datetime marked_at
+    }
+    ATTENDANCE_AUDIT_LOGS {
+        int id PK
+        int attendance_record_id FK
+        int session_id FK
+        int student_id FK
+        int admin_id FK
+        string previous_status
+        string new_status
+        string reason
+    }
+    RECOGNITION_LOGS {
+        int id PK
+        int session_id FK
+        int student_id FK
+        string event_type
+        float confidence_score
+        datetime detected_at
+    }

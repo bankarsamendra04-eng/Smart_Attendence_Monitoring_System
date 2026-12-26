@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Add Subject' if mode == 'add' else 'Edit Subject' }} — Face Attendance System{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-6">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+            <h2 class="mb-0">{{ 'Add Subject' if mode == 'add' else 'Edit Subject' }}</h2>
+            <a href="{{ url_for('subjects.list_subjects') }}" class="btn btn-outline-secondary btn-sm">Back to Subjects</a>
+        </div>
+
+        <div class="card border-0 shadow-sm">
+            <div class="card-body p-4">
+                <form method="post">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="subject_code" class="form-label">Subject Code *</label>
+                        <input type="text" class="form-control" id="subject_code" name="subject_code"
+                               value="{{ form_data.get('subject_code', subject.subject_code if subject else '') }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="subject_name" class="form-label">Subject Name *</label>
+                        <input type="text" class="form-control" id="subject_name" name="subject_name"
+                               value="{{ form_data.get('subject_name', subject.subject_name if subject else '') }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="department" class="form-label">Department *</label>
+                        <input type="text" class="form-control" id="department" name="department"
+                               value="{{ form_data.get('department', subject.department if subject else '') }}" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Assign to Classes</label>
+                        <div class="border rounded p-2 bg-light">
+                            {% for c in classes %}
+                            <div class="form-check">
+                                <input class="form-check-input" type="checkbox" name="class_ids" value="{{ c.id }}" id="cls_{{ c.id }}"
+                                       {% if c.id in assigned_class_ids %}checked{% endif %}>
+                                <label class="form-check-label" for="cls_{{ c.id }}">
+                                    {{ c.class_code }} — {{ c.class_name }}
+                                </label>
+                            </div>
+                            {% else %}
+                            <span class="text-muted small">No active classes available.</span>
+                            {% endfor %}
+                        </div>
+                    </div>
+                    {% if mode == 'edit' %}
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" id="is_active" name="is_active"
+                               {% if (form_data.get('is_active') == 'on') or (not form_data and subject.is_active) %}checked{% endif %}>
+                        <label class="form-check-label" for="is_active">Active Subject</label>
+                    </div>
+                    {% endif %}
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-primary">{{ 'Create Subject' if mode == 'add' else 'Save Changes' }}</button>
+                        <a href="{{ url_for('subjects.list_subjects') }}" class="btn btn-outline-secondary">Cancel</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+{% block title %}Attendance Management — FaceAttendance{% endblock %}
+{% block page_title %}Attendance Sessions{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">Attendance Session Management</h3>
+        <p class="text-muted small mb-0">Create, start, monitor, and finalize class attendance sessions</p>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">Create Attendance Session</div>
+            <div class="card-body">
+                <form method="post" action="{{ url_for('attendance.create_session') }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <div class="mb-3">
+                        <label for="create_class_id" class="form-label small fw-medium">Class *</label>
+                        <select class="form-select form-select-sm" id="create_class_id" name="class_id" required>
+                            <option value="">Select Class...</option>
+                            {% for c in classes %}
+                            <option value="{{ c.id }}">{{ c.class_code }} — {{ c.class_name }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="create_subject_id" class="form-label small fw-medium">Assigned Subject *</label>
+                        <select class="form-select form-select-sm" id="create_subject_id" name="subject_id" required>
+                            <option value="">Select Class First...</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label for="late_threshold_minutes" class="form-label small fw-medium">Late Threshold (Minutes)</label>
+                        <input type="number" class="form-control form-control-sm" id="late_threshold_minutes" name="late_threshold_minutes" min="0" max="180" value="{{ default_late_minutes }}">
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-sm">
+                        <i class="bi bi-plus-circle me-1"></i>Create Session
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header">Filter Session History</div>
+            <div class="card-body">
+                <form method="get" action="{{ url_for('attendance.index') }}" class="row g-2 align-items-end">
+                    <div class="col-md-5">
+                        <label for="filter_class_id" class="form-label small fw-medium mb-1">Class</label>
+                        <select class="form-select form-select-sm" id="filter_class_id" name="class_id">
+                            <option value="">All Classes</option>
+                            {% for c in classes %}
+                            <option value="{{ c.id }}" {% if selected_class_id == c.id|string %}selected{% endif %}>{{ c.class_code }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label for="filter_subject_id" class="form-label small fw-medium mb-1">Subject</label>
+                        <select class="form-select form-select-sm" id="filter_subject_id" name="subject_id">
+                            <option value="">All Subjects</option>
+                            {% for s in subjects %}
+                            <option value="{{ s.id }}" {% if selected_subject_id == s.id|string %}selected{% endif %}>{{ s.subject_code }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex gap-1">
+                        <button type="submit" class="btn btn-dark btn-sm w-100">Filter</button>
+                    </div>
+                </form>
+                <hr class="my-3">
+                <p class="small text-muted mb-0">
+                    Students are marked <strong>PRESENT</strong> within the threshold, <strong>LATE</strong> after the threshold, and <strong>ABSENT</strong> only when the administrator explicitly finalizes the session.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">Attendance Sessions ({{ session_rows|length }})</div>
+    {% if session_rows %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>ID</th>
+                    <th>Date</th>
+                    <th>Class</th>
+                    <th>Subject</th>
+                    <th>Status</th>
+                    <th>Present / Late / Absent</th>
+                    <th>Attendance %</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in session_rows %}
+                {% set s = row.session %}
+                {% set sm = row.summary %}
+                <tr>
+                    <td class="fw-semibold">#{{ s.id }}</td>
+                    <td class="small">{{ s.session_date.isoformat() }}</td>
+                    <td>{{ s.classroom.class_code }}</td>
+                    <td>{{ s.subject.subject_code }}</td>
+                    <td>
+                        {% if s.status == 'ACTIVE' %}
+                        <span class="badge text-bg-success">ACTIVE</span>
+                        {% elif s.status == 'FINALIZED' %}
+                        <span class="badge text-bg-secondary">FINALIZED</span>
+                        {% else %}
+                        <span class="badge text-bg-warning">{{ s.status }}</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        <span class="text-success fw-semibold">{{ sm.present }}</span> /
+                        <span class="text-warning fw-semibold">{{ sm.late }}</span> /
+                        <span class="text-danger fw-semibold">{{ sm.absent }}</span>
+                        <span class="text-muted">(of {{ sm.total_eligible }})</span>
+                    </td>
+                    <td class="fw-semibold">{{ sm.attendance_percentage }}%</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('attendance.session_detail', session_id=s.id) }}" class="btn btn-sm btn-outline-primary">Open</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-calendar2-check"></i>
+        <div class="fw-semibold text-dark mb-1">No attendance sessions found</div>
+        <p class="small mb-0">Create a new attendance session using the form above.</p>
+    </div>
+    {% endif %}
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    const map = {{ class_subjects_map|tojson }};
+    const clsSel = document.getElementById("create_class_id");
+    const subSel = document.getElementById("create_subject_id");
+    if (!clsSel || !subSel) return;
+
+    function populateSubjects() {
+        const cid = clsSel.value;
+        const items = map[cid] || [];
+        subSel.innerHTML = "";
+        if (!cid) {
+            subSel.innerHTML = '<option value="">Select Class First...</option>';
+            return;
+        }
+        if (items.length === 0) {
+            subSel.innerHTML = '<option value="">No subjects assigned to this class</option>';
+            return;
+        }
+        items.forEach((item) => {
+            const opt = document.createElement("option");
+            opt.value = String(item.id);
+            opt.textContent = `${item.code} — ${item.name}`;
+            subSel.appendChild(opt);
+        });
+    }
+    clsSel.addEventListener("change", populateSubjects);
+});
+</script>
+{% endblock %}

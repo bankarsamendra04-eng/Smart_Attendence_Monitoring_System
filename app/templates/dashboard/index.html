@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — FaceAttendance{% endblock %}
+{% block page_title %}System Dashboard{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <div>
+        <h3 class="fw-bold mb-1">Overview</h3>
+        <p class="text-muted small mb-0">Live academic registry and attendance summary</p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('students.add_student') }}" class="btn btn-primary btn-sm">
+            <i class="bi bi-person-plus me-1"></i>Add Student
+        </a>
+        <a href="{{ url_for('classes.add_class') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Add Class
+        </a>
+        <a href="{{ url_for('subjects.add_subject') }}" class="btn btn-outline-primary btn-sm">
+            <i class="bi bi-plus-lg me-1"></i>Add Subject
+        </a>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="text-muted small fw-medium">Registered Students</div>
+                    <div class="fs-3 fw-bold mt-1">{{ stats.total_students }}</div>
+                    <div class="small text-muted">{{ stats.active_students }} active</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-people"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="text-muted small fw-medium">Academic Classes</div>
+                    <div class="fs-3 fw-bold mt-1">{{ stats.total_classes }}</div>
+                    <a href="{{ url_for('classes.list_classes') }}" class="small text-decoration-none">View classes</a>
+                </div>
+                <div class="stat-icon"><i class="bi bi-building"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="text-muted small fw-medium">Subjects</div>
+                    <div class="fs-3 fw-bold mt-1">{{ stats.total_subjects }}</div>
+                    <a href="{{ url_for('subjects.list_subjects') }}" class="small text-decoration-none">View subjects</a>
+                </div>
+                <div class="stat-icon"><i class="bi bi-book"></i></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-xl-3">
+        <div class="card h-100">
+            <div class="card-body d-flex align-items-start justify-content-between">
+                <div>
+                    <div class="text-muted small fw-medium">Attendance Sessions</div>
+                    <div class="fs-3 fw-bold mt-1">{{ stats.sessions_conducted }}</div>
+                    <div class="small text-muted">{{ stats.active_sessions }} currently active</div>
+                </div>
+                <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card h-100">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <span>Recent Attendance Activity</span>
+                <a href="{{ url_for('dashboard.attendance_workspace') }}" class="small text-decoration-none">Attendance Workspace</a>
+            </div>
+            <div class="card-body p-0">
+                {% if recent_sessions %}
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle mb-0">
+                        <thead class="table-light">
+                            <tr>
+                                <th>Date</th>
+                                <th>Class</th>
+                                <th>Subject</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for sess in recent_sessions %}
+                            <tr>
+                                <td>{{ sess.session_date.isoformat() }}</td>
+                                <td class="fw-medium">{{ sess.classroom.class_code }}</td>
+                                <td>{{ sess.subject.subject_code }}</td>
+                                <td><span class="badge bg-secondary">{{ sess.status }}</span></td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+                {% else %}
+                <div class="empty-state">
+                    <i class="bi bi-calendar2-x"></i>
+                    <div class="fw-semibold text-dark mb-1">No attendance sessions conducted yet</div>
+                    <p class="small mb-3">Attendance activity will appear here once class sessions are recorded.</p>
+                    <a href="{{ url_for('dashboard.attendance_workspace') }}" class="btn btn-outline-primary btn-sm">Open Attendance Workspace</a>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card h-100">
+            <div class="card-header">System Policy &amp; Thresholds</div>
+            <div class="card-body p-0">
+                <ul class="list-group list-group-flush">
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <span class="text-muted small">SFace Cosine Threshold</span>
+                        <span class="fw-semibold">{{ settings.cosine_threshold }}</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <span class="text-muted small">Multi-Frame Confirmation</span>
+                        <span class="fw-semibold">{{ settings.confirm_hits }} hits / {{ settings.confirm_window }} frames</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <span class="text-muted small">Late Arrival Threshold</span>
+                        <span class="fw-semibold">{{ settings.late_threshold_minutes }} minutes</span>
+                    </li>
+                    <li class="list-group-item d-flex justify-content-between align-items-center py-3">
+                        <span class="text-muted small">Low Attendance Warning</span>
+                        <span class="fw-semibold">&lt; {{ settings.low_attendance_threshold }}%</span>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

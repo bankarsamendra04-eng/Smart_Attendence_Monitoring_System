@@ -1,0 +1,38 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+
+# Virtual Environments
+.venv/
+venv/
+env/
+
+# Environment & Secrets
+.env
+
+# Runtime Database & Logs
+instance/
+*.db
+*.sqlite3
+*.log
+*.stage*_backup
+*.xlsx
+
+# Biometric Dataset & Models (Privacy & Binary Exclusion)
+dataset/incoming/*
+!dataset/incoming/.gitkeep
+dataset/raw/*
+!dataset/raw/.gitkeep
+dataset/processed/*
+!dataset/processed/.gitkeep
+dataset/metadata/*
+!dataset/metadata/.gitkeep
+docs/screenshots/stage6/debug/
+models/*.onnx
+
+# IDE
+.vscode/
+.idea/

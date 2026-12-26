@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Student Attendance History — FaceAttendance{% endblock %}
+{% block page_title %}Student Attendance History{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">Student Attendance History</h3>
+        <p class="text-muted small mb-0">Select a student to view finalized session history and export their report</p>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="{{ url_for('reports.student_list') }}" class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label for="q" class="form-label small fw-medium mb-1">Search Name or Enrollment No.</label>
+                <input type="text" class="form-control form-control-sm" id="q" name="q" value="{{ q }}" placeholder="e.g. 24310930326">
+            </div>
+            <div class="col-md-4">
+                <label for="class_id" class="form-label small fw-medium mb-1">Class</label>
+                <select class="form-select form-select-sm" id="class_id" name="class_id">
+                    <option value="">All Classes</option>
+                    {% for c in classes %}
+                    <option value="{{ c.id }}" {% if selected_class_id == c.id %}selected{% endif %}>{{ c.class_code }} — {{ c.class_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-dark btn-sm w-100">Filter</button>
+                <a href="{{ url_for('reports.student_list') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    {% if students %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Enrollment No.</th>
+                    <th>Student Name</th>
+                    <th>Class</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in students %}
+                <tr>
+                    <td class="fw-semibold">{{ s.roll_number }}</td>
+                    <td>{{ s.full_name }}</td>
+                    <td>{{ s.classroom.class_code }}</td>
+                    <td class="text-end">
+                        <a href="{{ url_for('reports.student_history', student_id=s.id) }}" class="btn btn-sm btn-outline-primary">View History</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-people"></i>
+        <div class="fw-semibold text-dark mb-1">No active students found</div>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

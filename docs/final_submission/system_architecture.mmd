@@ -1,0 +1,45 @@
+flowchart TB
+    subgraph Browser["Browser Client (HTML5 / CSS3 / Bootstrap 5 / JS)"]
+        UI_Auth["Login & Dashboard UI"]
+        UI_Mgmt["Students, Classes, Subjects & Enrollment UI"]
+        UI_Live["Live Recognition & Attendance (getUserMedia + Canvas)"]
+        UI_Rep["Analytics (Chart.js), Reports & Excel Export"]
+    end
+
+    subgraph Flask["Flask Application Server (Python 3.11)"]
+        Routes["Blueprints: auth, dashboard, students, classes,\nsubjects, enrollment, recognition, attendance, reports"]
+        Security["Flask-Login, Flask-WTF CSRF,\nSecurity Headers & Session Auth"]
+
+        subgraph Services["Service Layer"]
+            DatasetSvc["DatasetService & EnrollmentService"]
+            RecSvc["RecognitionService & LiveRecognitionService"]
+            AttSvc["AttendanceService"]
+            RepSvc["ReportService & ExcelExportService"]
+        end
+
+        subgraph Vision["Computer Vision Engine (OpenCV)"]
+            Detector["YuNetDetector\n(face_detection_yunet_2023mar.onnx)"]
+            Recognizer["SFaceRecognizer\n(face_recognition_sface_2021dec.onnx)"]
+            Tracker["FaceTracker\n(IoU + 3-of-5 Confirmation)"]
+        end
+    end
+
+    subgraph Storage["Local Storage"]
+        DB[("SQLite Database\ninstance/attendance.db")]
+        Models["ONNX Models\nmodels/"]
+        Dataset["Dataset Folders\ndataset/incoming, raw"]
+    end
+
+    Browser <-->|"HTTPS / HTTP + CSRF"| Routes
+    Routes --> Security
+    Routes --> Services
+    DatasetSvc --> Detector
+    DatasetSvc --> Recognizer
+    RecSvc --> Detector
+    RecSvc --> Recognizer
+    RecSvc --> Tracker
+    RecSvc -->|"Newly Confirmed (3/5)"| AttSvc
+    Services <--> DB
+    DatasetSvc <--> Dataset
+    Detector -.-> Models
+    Recognizer -.-> Models

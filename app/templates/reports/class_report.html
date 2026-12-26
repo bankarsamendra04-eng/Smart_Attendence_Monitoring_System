@@ -1,0 +1,134 @@
+{% extends "base.html" %}
+{% block title %}Class Attendance Report — FaceAttendance{% endblock %}
+{% block page_title %}Class Attendance Report{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">Class-Wise Attendance Report</h3>
+        <p class="text-muted small mb-0">Calculated from finalized sessions only ((Present + Late) / Eligible Sessions &times; 100)</p>
+    </div>
+    <a href="{{ url_for('reports.export_class', class_id=filters.class_id or '', subject_id=filters.subject_id or '', date_from=filters.date_from.isoformat() if filters.date_from else '', date_to=filters.date_to.isoformat() if filters.date_to else '', q=q, warning=warning_filter) }}"
+       class="btn btn-success btn-sm">
+        <i class="bi bi-file-earmark-excel me-1"></i>Export Class Excel
+    </a>
+</div>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="{{ url_for('reports.class_report') }}" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label for="class_id" class="form-label small fw-medium mb-1">Class</label>
+                <select class="form-select form-select-sm" id="class_id" name="class_id">
+                    <option value="">All Classes</option>
+                    {% for c in classes %}
+                    <option value="{{ c.id }}" {% if filters.class_id == c.id %}selected{% endif %}>{{ c.class_code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="subject_id" class="form-label small fw-medium mb-1">Subject</label>
+                <select class="form-select form-select-sm" id="subject_id" name="subject_id">
+                    <option value="">All Subjects</option>
+                    {% for s in subjects %}
+                    <option value="{{ s.id }}" {% if filters.subject_id == s.id %}selected{% endif %}>{{ s.subject_code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="date_from" class="form-label small fw-medium mb-1">From</label>
+                <input type="date" class="form-control form-control-sm" id="date_from" name="date_from" value="{{ filters.date_from.isoformat() if filters.date_from else '' }}">
+            </div>
+            <div class="col-md-2">
+                <label for="date_to" class="form-label small fw-medium mb-1">To</label>
+                <input type="date" class="form-control form-control-sm" id="date_to" name="date_to" value="{{ filters.date_to.isoformat() if filters.date_to else '' }}">
+            </div>
+            <div class="col-md-2">
+                <label for="q" class="form-label small fw-medium mb-1">Search Student</label>
+                <input type="text" class="form-control form-control-sm" id="q" name="q" value="{{ q }}" placeholder="Name or Roll">
+            </div>
+            <div class="col-md-2">
+                <label for="warning" class="form-label small fw-medium mb-1">Status</label>
+                <select class="form-select form-select-sm" id="warning" name="warning">
+                    <option value="all" {% if warning_filter == 'all' %}selected{% endif %}>All</option>
+                    <option value="low" {% if warning_filter == 'low' %}selected{% endif %}>Below 75% Warning</option>
+                    <option value="ok" {% if warning_filter == 'ok' %}selected{% endif %}>Good Standing</option>
+                    <option value="no_history" {% if warning_filter == 'no_history' %}selected{% endif %}>No History</option>
+                </select>
+            </div>
+            <div class="col-12 d-flex gap-2 mt-2">
+                <button type="submit" class="btn btn-dark btn-sm">Apply Filters</button>
+                <a href="{{ url_for('reports.class_report') }}" class="btn btn-outline-secondary btn-sm">Reset</a>
+            </div>
+        </form>
+    </div>
+</div>
+
+<div class="card">
+    {% if rows %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Enrollment No.</th>
+                    <th>Student Name</th>
+                    <th>Class</th>
+                    <th>Eligible</th>
+                    <th>Present</th>
+                    <th>Late</th>
+                    <th>Absent</th>
+                    <th>Attendance %</th>
+                    <th>Warning</th>
+                    <th class="text-end">History</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in rows %}
+                <tr>
+                    <td class="fw-semibold">{{ r.student.roll_number }}</td>
+                    <td>{{ r.student.full_name }}</td>
+                    <td>{{ r.class_code }}</td>
+                    <td>{{ r.eligible_sessions }}</td>
+                    <td class="text-success fw-medium">{{ r.present }}</td>
+                    <td class="text-warning fw-medium">{{ r.late }}</td>
+                    <td class="text-danger fw-medium">{{ r.absent }}</td>
+                    <td class="fw-bold">{{ r.percentage }}%</td>
+                    <td>
+                        {% if r.warning_status == 'LOW' %}
+                        <span class="badge text-bg-danger">Low (&lt;{{ r.threshold }}%)</span>
+                        {% elif r.warning_status == 'NO_HISTORY' %}
+                        <span class="badge text-bg-light border text-muted">No History</span>
+                        {% else %}
+                        <span class="badge text-bg-success">Good</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end">
+                        <a href="{{ url_for('reports.student_history', student_id=r.student.id) }}" class="btn btn-sm btn-outline-primary">View</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% if total_pages > 1 %}
+    <div class="card-footer d-flex justify-content-between align-items-center">
+        <span class="small text-muted">Page {{ page }} of {{ total_pages }} ({{ total_rows }} students)</span>
+        <div class="d-flex gap-1">
+            {% if page > 1 %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('reports.class_report', page=page-1, class_id=filters.class_id or '', subject_id=filters.subject_id or '', q=q, warning=warning_filter) }}">Prev</a>
+            {% endif %}
+            {% if page < total_pages %}
+            <a class="btn btn-sm btn-outline-secondary" href="{{ url_for('reports.class_report', page=page+1, class_id=filters.class_id or '', subject_id=filters.subject_id or '', q=q, warning=warning_filter) }}">Next</a>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-table"></i>
+        <div class="fw-semibold text-dark mb-1">No class report rows found</div>
+        <p class="small mb-0">Try adjusting your filters or finalizing attendance sessions first.</p>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

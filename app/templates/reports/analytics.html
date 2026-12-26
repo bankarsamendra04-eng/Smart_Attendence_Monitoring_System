@@ -1,0 +1,242 @@
+{% extends "base.html" %}
+{% block title %}Analytics — FaceAttendance{% endblock %}
+{% block page_title %}Attendance Analytics{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">Attendance Analytics Dashboard</h3>
+        <p class="text-muted small mb-0">
+            Finalized sessions only |
+            Period: {{ filters.date_from.isoformat() if filters.date_from else 'All Dates' }} to {{ filters.date_to.isoformat() if filters.date_to else 'Present' }}
+        </p>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a href="{{ url_for('reports.class_report') }}" class="btn btn-outline-primary btn-sm">Class Reports</a>
+        <a href="{{ url_for('reports.monthly_report') }}" class="btn btn-outline-primary btn-sm">Monthly Reports</a>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="card mb-3">
+    <div class="card-body">
+        <form method="get" action="{{ url_for('reports.analytics_dashboard') }}" class="row g-2 align-items-end">
+            <div class="col-md-2">
+                <label for="class_id" class="form-label small fw-medium mb-1">Class</label>
+                <select class="form-select form-select-sm" id="class_id" name="class_id">
+                    <option value="">All Classes</option>
+                    {% for c in classes %}
+                    <option value="{{ c.id }}" {% if filters.class_id == c.id %}selected{% endif %}>{{ c.class_code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="subject_id" class="form-label small fw-medium mb-1">Subject</label>
+                <select class="form-select form-select-sm" id="subject_id" name="subject_id">
+                    <option value="">All Subjects</option>
+                    {% for s in subjects %}
+                    <option value="{{ s.id }}" {% if filters.subject_id == s.id %}selected{% endif %}>{{ s.subject_code }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label for="student_id" class="form-label small fw-medium mb-1">Student</label>
+                <select class="form-select form-select-sm" id="student_id" name="student_id">
+                    <option value="">All Students</option>
+                    {% for st in students %}
+                    <option value="{{ st.id }}" {% if filters.student_id == st.id %}selected{% endif %}>{{ st.roll_number }} — {{ st.full_name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label for="date_from" class="form-label small fw-medium mb-1">Start Date</label>
+                <input type="date" class="form-control form-control-sm" id="date_from" name="date_from" value="{{ filters.date_from.isoformat() if filters.date_from else '' }}">
+            </div>
+            <div class="col-md-2">
+                <label for="date_to" class="form-label small fw-medium mb-1">End Date</label>
+                <input type="date" class="form-control form-control-sm" id="date_to" name="date_to" value="{{ filters.date_to.isoformat() if filters.date_to else '' }}">
+            </div>
+            <div class="col-md-12 col-lg-1 d-flex gap-1">
+                <button type="submit" class="btn btn-dark btn-sm w-100 text-nowrap">Apply</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-lg-3">
+        <div class="card"><div class="card-body">
+            <div class="text-muted small">Finalized Sessions</div>
+            <div class="fs-3 fw-bold">{{ summary.total_finalized_sessions }}</div>
+            <div class="small text-muted">{{ summary.total_records }} records</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card"><div class="card-body">
+            <div class="text-muted small">Overall Attendance %</div>
+            <div class="fs-3 fw-bold text-primary">{{ summary.overall_percentage }}%</div>
+            <div class="small text-muted">P: {{ summary.present_count }} | L: {{ summary.late_count }} | A: {{ summary.absent_count }}</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card"><div class="card-body">
+            <div class="text-muted small">Active Classes / Students</div>
+            <div class="fs-3 fw-bold">{{ summary.active_classes }} / {{ summary.active_students }}</div>
+            <div class="small text-muted">Registered &amp; active</div>
+        </div></div>
+    </div>
+    <div class="col-6 col-lg-3">
+        <div class="card"><div class="card-body">
+            <div class="text-muted small">Below {{ summary.threshold }}% Threshold</div>
+            <div class="fs-3 fw-bold {{ 'text-danger' if summary.low_attendance_count > 0 else 'text-success' }}">{{ summary.low_attendance_count }}</div>
+            <div class="small text-muted">Low-attendance warnings</div>
+        </div></div>
+    </div>
+</div>
+
+{% if summary.total_records > 0 %}
+<div class="row g-3 mb-4">
+    <div class="col-lg-4">
+        <div class="card h-100">
+            <div class="card-header">Present vs. Late vs. Absent</div>
+            <div class="card-body d-flex align-items-center justify-content-center">
+                <canvas id="distChart" style="max-height: 240px;"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-8">
+        <div class="card h-100">
+            <div class="card-header">Monthly Attendance Trend (%)</div>
+            <div class="card-body">
+                <canvas id="monthlyChart" style="max-height: 240px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Class-Wise Attendance (%)</div>
+            <div class="card-body">
+                <canvas id="classChart" style="max-height: 220px;"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-6">
+        <div class="card h-100">
+            <div class="card-header">Subject-Wise Attendance (%)</div>
+            <div class="card-body">
+                <canvas id="subjectChart" style="max-height: 220px;"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+{% else %}
+<div class="card mb-4">
+    <div class="empty-state">
+        <i class="bi bi-bar-chart"></i>
+        <div class="fw-semibold text-dark mb-1">No finalized attendance records found</div>
+        <p class="small mb-0">Analytics and charts will appear once attendance sessions are finalized for the selected filters.</p>
+    </div>
+</div>
+{% endif %}
+
+<!-- Low-Attendance Students Summary -->
+<div class="card">
+    <div class="card-header d-flex justify-content-between align-items-center">
+        <span>Low-Attendance Warnings (&lt; {{ summary.threshold }}%)</span>
+        <a href="{{ url_for('reports.class_report', warning='low') }}" class="small text-decoration-none">View in Class Report</a>
+    </div>
+    {% if summary.low_students %}
+    <div class="table-responsive">
+        <table class="table table-sm table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Enrollment No.</th>
+                    <th>Student Name</th>
+                    <th>Class</th>
+                    <th>Attended / Eligible</th>
+                    <th>Attendance %</th>
+                    <th class="text-end">History</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for r in summary.low_students %}
+                <tr>
+                    <td class="fw-semibold">{{ r.student.roll_number }}</td>
+                    <td>{{ r.student.full_name }}</td>
+                    <td>{{ r.class_code }}</td>
+                    <td>{{ r.present + r.late }} / {{ r.eligible_sessions }}</td>
+                    <td><span class="badge text-bg-danger">{{ r.percentage }}%</span></td>
+                    <td class="text-end">
+                        <a href="{{ url_for('reports.student_history', student_id=r.student.id) }}" class="btn btn-sm btn-outline-primary">Details</a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="card-body small text-muted">No students are currently below the {{ summary.threshold }}% finalized attendance threshold.</div>
+    {% endif %}
+</div>
+
+{% if summary.total_records > 0 %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+    if (typeof Chart === "undefined") return;
+    new Chart(document.getElementById("distChart"), {
+        type: "doughnut",
+        data: {
+            labels: ["Present", "Late", "Absent"],
+            datasets: [{
+                data: [{{ summary.present_count }}, {{ summary.late_count }}, {{ summary.absent_count }}],
+                backgroundColor: ["#16a34a", "#d97706", "#dc2626"]
+            }]
+        },
+        options: { responsive: true, plugins: { legend: { position: "bottom" } } }
+    });
+
+    const monthly = {{ summary.monthly_chart|tojson }};
+    new Chart(document.getElementById("monthlyChart"), {
+        type: "line",
+        data: {
+            labels: monthly.map(m => m.month),
+            datasets: [{
+                label: "Attendance %",
+                data: monthly.map(m => m.percentage),
+                borderColor: "#1d4ed8",
+                backgroundColor: "rgba(29, 78, 216, 0.1)",
+                fill: true,
+                tension: 0.2
+            }]
+        },
+        options: { responsive: true, scales: { y: { min: 0, max: 100 } } }
+    });
+
+    const clsData = {{ summary.class_chart|tojson }};
+    new Chart(document.getElementById("classChart"), {
+        type: "bar",
+        data: {
+            labels: clsData.map(c => c.label),
+            datasets: [{ label: "Attendance %", data: clsData.map(c => c.percentage), backgroundColor: "#1d4ed8" }]
+        },
+        options: { responsive: true, scales: { y: { min: 0, max: 100 } } }
+    });
+
+    const subData = {{ summary.subject_chart|tojson }};
+    new Chart(document.getElementById("subjectChart"), {
+        type: "bar",
+        data: {
+            labels: subData.map(s => s.label),
+            datasets: [{ label: "Attendance %", data: subData.map(s => s.percentage), backgroundColor: "#0f172a" }]
+        },
+        options: { responsive: true, scales: { y: { min: 0, max: 100 } } }
+    });
+});
+</script>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,100 @@
+{% extends "base.html" %}
+{% block title %}Biometric Enrollment — FaceAttendance{% endblock %}
+{% block page_title %}Dataset &amp; Facial Enrollment{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+    <div>
+        <h3 class="fw-bold mb-1">Biometric Dataset Enrollment</h3>
+        <p class="text-muted small mb-0">Manage informed consent, YuNet validation, and SFace embeddings</p>
+    </div>
+    <a href="{{ url_for('students.list_students') }}" class="btn btn-outline-secondary btn-sm">
+        <i class="bi bi-people me-1"></i>View Students
+    </a>
+</div>
+
+<div class="card">
+    {% if rows %}
+    <div class="table-responsive">
+        <table class="table table-hover align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Enrollment No.</th>
+                    <th>Student Name</th>
+                    <th>Raw Folder</th>
+                    <th>Consent</th>
+                    <th>Accepted / Rejected</th>
+                    <th>Stored Embeddings</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in rows %}
+                {% set s = row.student %}
+                {% set m = row.meta %}
+                <tr>
+                    <td class="fw-semibold">{{ s.roll_number }}</td>
+                    <td>
+                        <a href="{{ url_for('enrollment.detail', student_id=s.id) }}" class="text-decoration-none fw-medium">
+                            {{ s.full_name }}
+                        </a>
+                    </td>
+                    <td class="small">
+                        {% if row.folder_exists %}
+                        <span class="badge text-bg-light border">Ready ({{ row.raw_count }} files)</span>
+                        {% else %}
+                        <span class="text-muted">Not created</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        {% if s.consent_given %}
+                        <span class="badge text-bg-success">Recorded</span>
+                        {% else %}
+                        <span class="badge text-bg-warning">Pending</span>
+                        {% endif %}
+                    </td>
+                    <td class="small">
+                        {% if m %}
+                        {{ m.accepted_count }} accepted / {{ m.rejected_count }} rejected
+                        {% else %}
+                        0 / 0
+                        {% endif %}
+                    </td>
+                    <td class="fw-semibold">{{ row.embedding_count }}</td>
+                    <td>
+                        {% set st = m.enrollment_status if m else 'NOT_ENROLLED' %}
+                        {% if st == 'ENROLLED' %}
+                        <span class="badge text-bg-success">ENROLLED</span>
+                        {% elif st == 'PARTIAL' %}
+                        <span class="badge text-bg-info">PARTIAL (&lt;3 imgs)</span>
+                        {% elif st == 'CONSENT_REQUIRED' %}
+                        <span class="badge text-bg-warning">CONSENT REQUIRED</span>
+                        {% elif st == 'FAILED' %}
+                        <span class="badge text-bg-danger">FAILED</span>
+                        {% elif st == 'DELETED' %}
+                        <span class="badge text-bg-secondary">DELETED</span>
+                        {% else %}
+                        <span class="badge text-bg-light border text-muted">NOT ENROLLED</span>
+                        {% endif %}
+                    </td>
+                    <td class="text-end text-nowrap">
+                        <a href="{{ url_for('enrollment.detail', student_id=s.id) }}" class="btn btn-sm btn-outline-primary">
+                            Manage
+                        </a>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <i class="bi bi-person-bounding-box"></i>
+        <div class="fw-semibold text-dark mb-1">No students registered yet</div>
+        <p class="small mb-3">Register students first before recording consent and enrolling facial datasets.</p>
+        <a href="{{ url_for('students.add_student') }}" class="btn btn-primary btn-sm">Add Student</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
