@@ -12,12 +12,14 @@ _DEFAULT_SQLITE_URI = f"sqlite:///{(BASE_DIR / 'instance' / 'attendance.db').as_
 
 
 def _normalize_database_url(raw_url: str | None, default_uri: str) -> str:
-    """Normalize PostgreSQL URLs (postgres:// -> postgresql://) for SQLAlchemy 2.x."""
+    """Normalize PostgreSQL URLs to use the psycopg2 driver for SQLAlchemy 2.x."""
     url = (raw_url or "").strip()
     if not url:
         return default_uri
     if url.startswith("postgres://"):
-        return "postgresql://" + url[len("postgres://"):]
+        return "postgresql+psycopg2://" + url[len("postgres://"):]
+    if url.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + url[len("postgresql://"):]
     return url
 
 
