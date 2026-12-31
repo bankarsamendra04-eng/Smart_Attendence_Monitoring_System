@@ -2,20 +2,28 @@
 
 import os
 import click
-from flask import Flask
+from flask import Flask, jsonify
+from flask_cors import CORS
 from sqlalchemy import event, inspect, text
 from sqlalchemy.engine import Engine
 
 from app.config import config_by_name
 from app.extensions import csrf, db, login_manager
 
+_INSECURE_SECRET_KEYS = {
+    "",
+    "dev-fallback-secret-key",
+    "change-this-to-a-random-secret-key",
+}
+
 
 @event.listens_for(Engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, _connection_record):
-    """Enable SQLite foreign key constraints on every connection."""
-    cursor = dbapi_connection.cursor()
-    cursor.execute("PRAGMA foreign_keys=ON")
-    cursor.close()
+    """Enable SQLite foreign key constraints on SQLite connections only."""
+    if dbapi_connection.__class__.__module__.startswith("sqlite3"):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
 
 
 def create_app(config_name: str | None = None) -> Flask:
@@ -26,11 +34,26 @@ def create_app(config_name: str | None = None) -> Flask:
     app = Flask(__name__, instance_relative_config=True)
     app.config.from_object(config_by_name.get(config_name, config_by_name["default"]))
 
+    if config_name == "production":
+        secret_key = (app.config.get("SECRET_KEY") or "").strip()
+        if secret_key in _INSECURE_SECRET_KEYS:
+            raise RuntimeError(
+                "SECRET_KEY environment variable must be set to a secure value in production."
+            )
+
     os.makedirs(app.instance_path, exist_ok=True)
 
     db.init_app(app)
     login_manager.init_app(app)
     csrf.init_app(app)
+
+    cors_origins = app.config.get("CORS_ORIGINS") or []
+    if cors_origins:
+        CORS(
+            app,
+            resources={r"/*": {"origins": cors_origins}},
+            supports_credentials=True,
+        )
 
     from app import models  # noqa: F401
     from app.models.admin import Admin
@@ -71,9 +94,20 @@ def create_app(config_name: str | None = None) -> Flask:
         response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         return response
 
+    @app.route("/health", methods=["GET"])
+    def health_check():
+        """Return service and database health status without exposing internals."""
+        try:
+            db.session.execute(text("SELECT 1"))
+            return jsonify({"status": "ok", "database": "connected"}), 200
+        except Exception:
+            db.session.rollback()
+            return jsonify({"status": "degraded", "database": "unavailable"}), 503
+
     with app.app_context():
         db.create_all()
-        _apply_safe_sqlite_migrations()
+        if db.engine.dialect.name == "sqlite":
+            _apply_safe_sqlite_migrations()
 
     _register_cli_commands(app)
     return app
