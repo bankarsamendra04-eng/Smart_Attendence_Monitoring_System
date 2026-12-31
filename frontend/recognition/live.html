@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Recognition — FaceAttendance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div id="pageContent">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <div>
+            <h3 class="fw-bold mb-1">Live Classroom Face Recognition</h3>
+            <p class="text-muted small mb-0" id="liveSubtitle">Real-time YuNet detection, temporary face tracking, and SFace identity confirmation (recognition only — no attendance is marked)</p>
+        </div>
+        <a href="/recognition/test.html" class="btn btn-outline-secondary btn-sm"><i class="bi bi-image me-1"></i>Single-Image Test</a>
+    </div>
+
+    <div id="cameraErrorAlert" class="alert alert-danger d-none" role="alert"></div>
+
+    <div class="row g-3" id="liveWorkspace">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span>Camera Feed</span>
+                    <span id="cameraStatusBadge" class="badge text-bg-secondary">Camera Stopped</span>
+                </div>
+                <div class="card-body">
+                    <div class="position-relative bg-dark rounded overflow-hidden d-flex align-items-center justify-content-center" style="min-height: 320px;">
+                        <video id="liveVideo" class="w-100 d-none" autoplay playsinline muted style="max-height: 480px; object-fit: contain;"></video>
+                        <canvas id="overlayCanvas" class="position-absolute top-0 start-0 w-100 h-100 d-none" style="pointer-events: none;"></canvas>
+                        <div id="cameraStoppedPlaceholder" class="text-center text-light p-4">
+                            <i class="bi bi-camera-video-off fs-1 text-secondary d-block mb-2"></i>
+                            <div class="fw-semibold mb-1">Camera is currently stopped</div>
+                            <p class="small text-secondary mb-0">Click <strong>Start Camera</strong> to request webcam permission and begin live face detection.</p>
+                        </div>
+                    </div>
+                    <div class="d-flex flex-wrap gap-2 mt-3">
+                        <button type="button" id="btnStartCamera" class="btn btn-primary btn-sm"><i class="bi bi-play-fill me-1"></i>Start Camera</button>
+                        <button type="button" id="btnPauseCamera" class="btn btn-outline-warning btn-sm" disabled><i class="bi bi-pause-fill me-1"></i>Pause</button>
+                        <button type="button" id="btnResumeCamera" class="btn btn-outline-success btn-sm d-none"><i class="bi bi-play-circle me-1"></i>Resume</button>
+                        <button type="button" id="btnStopCamera" class="btn btn-outline-danger btn-sm" disabled><i class="bi bi-stop-fill me-1"></i>Stop Camera</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="card mb-3">
+                <div class="card-header">Live Recognition Summary</div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Detected Faces (Current Frame)</span><strong id="statFaceCount">0</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Confirmed (Current Frame)</span><strong id="statConfirmed" class="text-success">0</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Pending Confirmation</span><strong id="statPending" class="text-primary">0</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Unknown Faces</span><strong id="statUnknown" class="text-danger">0</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Ambiguous Faces</span><strong id="statAmbiguous" class="text-warning">0</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Last Processing Status</span><span id="statLastStatus" class="fw-medium">Idle</span></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="card mb-3">
+                <div class="card-header">Confirmed Identities</div>
+                <div class="card-body" id="confirmedListContainer"><p class="text-muted small mb-0">No confirmed identities yet.</p></div>
+            </div>
+            <div class="card">
+                <div class="card-header">Active Policy &amp; Thresholds</div>
+                <div class="card-body py-2">
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Eligible Consented Students</span><strong id="cfgEligible">—</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Similarity Threshold</span><strong id="cfgThreshold">—</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Ambiguity Margin</span><strong id="cfgMargin">—</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Temporal Confirmation</span><strong id="cfgConfirm">—</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/live_recognition.js"></script>
+<script src="/assets/js/pages/recognition_live.js"></script>
+</body>
+</html>

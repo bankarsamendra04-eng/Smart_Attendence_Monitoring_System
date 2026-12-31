@@ -5,6 +5,8 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from app.vision.model_cache import get_sface_recognizer
+
 EMBEDDING_DIM = 128
 
 
@@ -45,11 +47,7 @@ class SFaceRecognizer:
 
     def _get_recognizer(self):
         if self._recognizer is None:
-            if not Path(self.model_path).is_file():
-                raise FileNotFoundError(f"SFace model not found: {self.model_path}")
-            self._recognizer = cv2.FaceRecognizerSF.create(self.model_path, "")
-            if self._recognizer is None:
-                raise RuntimeError("Failed to initialize OpenCV SFace FaceRecognizerSF.")
+            self._recognizer = get_sface_recognizer(self.model_path)
         return self._recognizer
 
     def extract_embedding(

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — FaceAttendance</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="/assets/css/style.css">
+</head>
+<body>
+<div id="pageContent">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <div>
+            <h3 class="fw-bold mb-1">Overview</h3>
+            <p class="text-muted small mb-0">Live academic registry and attendance summary</p>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <a href="/students/form.html" class="btn btn-primary btn-sm"><i class="bi bi-person-plus me-1"></i>Add Student</a>
+            <a href="/classes/form.html" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Class</a>
+            <a href="/subjects/form.html" class="btn btn-outline-primary btn-sm"><i class="bi bi-plus-lg me-1"></i>Add Subject</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body d-flex align-items-start justify-content-between">
+            <div><div class="text-muted small fw-medium">Registered Students</div><div class="fs-3 fw-bold mt-1" id="statTotalStudents">—</div><div class="small text-muted" id="statActiveStudents">—</div></div>
+            <div class="stat-icon"><i class="bi bi-people"></i></div>
+        </div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body d-flex align-items-start justify-content-between">
+            <div><div class="text-muted small fw-medium">Academic Classes</div><div class="fs-3 fw-bold mt-1" id="statTotalClasses">—</div><a href="/classes/list.html" class="small text-decoration-none">View classes</a></div>
+            <div class="stat-icon"><i class="bi bi-building"></i></div>
+        </div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body d-flex align-items-start justify-content-between">
+            <div><div class="text-muted small fw-medium">Subjects</div><div class="fs-3 fw-bold mt-1" id="statTotalSubjects">—</div><a href="/subjects/list.html" class="small text-decoration-none">View subjects</a></div>
+            <div class="stat-icon"><i class="bi bi-book"></i></div>
+        </div></div></div>
+        <div class="col-sm-6 col-xl-3"><div class="card h-100"><div class="card-body d-flex align-items-start justify-content-between">
+            <div><div class="text-muted small fw-medium">Attendance Sessions</div><div class="fs-3 fw-bold mt-1" id="statSessionsConducted">—</div><div class="small text-muted" id="statActiveSessions">—</div></div>
+            <div class="stat-icon"><i class="bi bi-calendar-check"></i></div>
+        </div></div></div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-7">
+            <div class="card h-100">
+                <div class="card-header d-flex justify-content-between align-items-center">
+                    <span>Recent Attendance Activity</span>
+                    <a href="/attendance/index.html" class="small text-decoration-none">Attendance Workspace</a>
+                </div>
+                <div class="card-body p-0" id="recentSessionsBody">
+                    <div class="empty-state"><div class="small">Loading...</div></div>
+                </div>
+            </div>
+        </div>
+        <div class="col-lg-5">
+            <div class="card h-100">
+                <div class="card-header">Active Recognition &amp; Attendance Rules</div>
+                <div class="card-body">
+                    <ul class="list-group list-group-flush small">
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">SFace Cosine Threshold</span><strong id="cfgThreshold">—</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Temporal Confirmation</span><strong id="cfgConfirm">—</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Late Threshold</span><strong id="cfgLate">—</strong></li>
+                        <li class="list-group-item d-flex justify-content-between px-0"><span class="text-muted">Low Attendance Warning</span><strong id="cfgLow">—</strong></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="/assets/js/config.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/pages/dashboard.js"></script>
+</body>
+</html>

@@ -8,6 +8,9 @@ import numpy as np
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 
+from app.vision.model_cache import get_yunet_detector
+
+
 @dataclass
 class DetectedFace:
     """Single detected face in original image coordinates."""
@@ -38,18 +41,12 @@ class YuNetDetector:
 
     def _get_detector(self):
         if self._detector is None:
-            if not Path(self.model_path).is_file():
-                raise FileNotFoundError(f"YuNet model not found: {self.model_path}")
-            self._detector = cv2.FaceDetectorYN.create(
+            self._detector = get_yunet_detector(
                 self.model_path,
-                "",
-                (320, 320),
                 self.score_threshold,
                 self.nms_threshold,
                 self.top_k,
             )
-            if self._detector is None:
-                raise RuntimeError("Failed to initialize OpenCV YuNet FaceDetectorYN.")
         return self._detector
 
     @classmethod

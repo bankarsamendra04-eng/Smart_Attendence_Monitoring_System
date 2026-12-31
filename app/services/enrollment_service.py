@@ -13,6 +13,7 @@ from app.extensions import db
 from app.models.embedding import DatasetEnrollment, FaceEmbedding
 from app.models.student import Student
 from app.services.dataset_service import DatasetService
+from app.vision.model_cache import get_sface_recognizer, get_yunet_detector
 
 
 @dataclass
@@ -72,26 +73,14 @@ class EnrollmentService:
 
     def _get_models(self):
         if self._detector is None:
-            if not Path(self.yunet_model_path).is_file():
-                raise FileNotFoundError(f"YuNet model not found: {self.yunet_model_path}")
-            self._detector = cv2.FaceDetectorYN.create(
+            self._detector = get_yunet_detector(
                 self.yunet_model_path,
-                "",
-                (320, 320),
                 self.YUNET_SCORE_THRESHOLD,
                 self.YUNET_NMS_THRESHOLD,
                 5000,
             )
-            if self._detector is None:
-                raise RuntimeError("Failed to initialize OpenCV YuNet FaceDetectorYN.")
-
         if self._recognizer is None:
-            if not Path(self.sface_model_path).is_file():
-                raise FileNotFoundError(f"SFace model not found: {self.sface_model_path}")
-            self._recognizer = cv2.FaceRecognizerSF.create(self.sface_model_path, "")
-            if self._recognizer is None:
-                raise RuntimeError("Failed to initialize OpenCV SFace FaceRecognizerSF.")
-
+            self._recognizer = get_sface_recognizer(self.sface_model_path)
         return self._detector, self._recognizer
 
     @staticmethod

@@ -51,8 +51,14 @@ def create_app(config_name: str | None = None) -> Flask:
     if cors_origins:
         CORS(
             app,
-            resources={r"/*": {"origins": cors_origins}},
-            supports_credentials=True,
+            resources={
+                r"/api/*": {
+                    "origins": cors_origins,
+                    "allow_headers": ["Content-Type", "Authorization"],
+                    "expose_headers": ["Content-Disposition"],
+                }
+            },
+            supports_credentials=False,
         )
 
     from app import models  # noqa: F401
@@ -82,6 +88,11 @@ def create_app(config_name: str | None = None) -> Flask:
     app.register_blueprint(enrollment_bp)
     app.register_blueprint(recognition_bp)
     app.register_blueprint(reports_bp)
+
+    from app.api import api_bp
+
+    csrf.exempt(api_bp)
+    app.register_blueprint(api_bp)
 
     @app.template_filter("local_dt")
     def local_dt_filter(dt, fmt="%Y-%m-%d %H:%M"):
